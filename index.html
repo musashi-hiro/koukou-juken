@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ステップクエスト ｜ 新潟・下越 高校受験 かみくだきAI家庭教師</title>
+  <meta name="theme-color" content="#2563EB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ステップクエスト">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- ヘッダー -->
+    <header class="top-header">
+      <div class="brand-area">
+        <div class="brand-logo" aria-hidden="true">🎮</div>
+        <div>
+          <h1 class="brand-title">ステップクエスト <span class="region-badge">新潟・下越</span></h1>
+          <p class="brand-sub">基礎から図解でわかる！かみくだきAI家庭教師</p>
+        </div>
+      </div>
+
+      <div class="header-widgets">
+        <button id="installAppBtn" class="pill-btn install-pill hidden" title="ホーム画面に追加してアプリとして使う">
+          <span class="pill-icon">📲</span>
+          <span>アプリ化</span>
+        </button>
+        <button id="goalSettingBtn" class="pill-btn goal-pill" title="5教科の目標点数をじぶんで設定">
+          <span class="pill-icon">🎯</span>
+          <span>じぶん目標設定</span>
+        </button>
+        <button id="timerToggleBtn" class="pill-btn timer-pill" title="10分集中タイマーを開く">
+          <span class="pill-icon">⏱️</span>
+          <span id="headerTimerText">10:00</span>
+        </button>
+        <button id="examDateBtn" class="pill-btn countdown-pill" title="新潟県公立入試の日を設定">
+          <span class="pill-icon">📅</span>
+          <span id="countdownText">入試まであと --日</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- RPGゲームステータスバー -->
+    <section class="game-hud" aria-label="プレイヤー成長ステータス">
+      <div class="hud-left">
+        <div id="hudLevelIcon" class="hud-avatar">🌱</div>
+        <div>
+          <div class="hud-rank-line">
+            <span id="hudLevelBadge" class="hud-lv-badge">Lv.1</span>
+            <strong id="hudLevelTitle">基礎みならい</strong>
+          </div>
+          <div class="hud-xp-row">
+            <div class="hud-xp-track">
+              <div id="hudXpBar" class="hud-xp-fill" style="width: 0%"></div>
+            </div>
+            <span id="hudXpText" class="hud-xp-text">0 XP（次のLvまで 80）</span>
+          </div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="hud-stat-chip coin-chip" title="ごほうび券と交換できるコイン">
+          🪙 <strong id="hudCoins">0</strong> コイン
+        </div>
+        <div class="hud-stat-chip streak-chip">
+          🔥 連続 <strong id="streakDays">1</strong> 日
+        </div>
+      </div>
+    </section>
+
+    <!-- メインナビゲーション（6タブ・PC1行フィット） -->
+    <nav class="main-nav" aria-label="メインメニュー">
+      <button class="nav-btn active" data-tab="home">
+        <span class="nav-icon">🏠</span>
+        <span>今日のクエスト</span>
+      </button>
+      <button class="nav-btn" data-tab="subjects">
+        <span class="nav-icon">📚</span>
+        <span>5教科レッスン</span>
+      </button>
+      <button class="nav-btn" data-tab="textbook">
+        <span class="nav-icon">📖</span>
+        <span>教科書＆辞典</span>
+      </button>
+      <button class="nav-btn" data-tab="diagnostic">
+        <span class="nav-icon">📊</span>
+        <span>実力診断</span>
+      </button>
+      <button class="nav-btn" data-tab="review">
+        <span class="nav-icon">🔁</span>
+        <span>AI特訓＆復習</span>
+        <span id="reviewBadge" class="nav-badge hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="rewards">
+        <span class="nav-icon">🏆</span>
+        <span>リワード</span>
+      </button>
+      <button class="nav-btn" data-tab="habits">
+        <span class="nav-icon">🌿</span>
+        <span>生活習慣</span>
+      </button>
+      <button class="nav-btn" data-tab="tutor">
+        <span class="nav-icon">👩‍🏫</span>
+        <span>AI先生に質問</span>
+      </button>
+    </nav>
+
+    <!-- フローティング 10分集中タイマーパネル -->
+    <aside id="timerPanel" class="timer-panel hidden" aria-label="10分集中タイマー">
+      <div class="timer-panel-header">
+        <strong>⏱️ 脳を守る「10分集中 → 2分休憩」</strong>
+        <button id="closeTimerPanel" class="icon-close-btn" aria-label="閉じる">✕</button>
+      </div>
+      <p class="timer-tip">10分集中を1回クリアすると <strong>+25 XP &amp; +10 コイン</strong> ゲット！</p>
+      <div class="timer-display-wrap">
+        <div id="timerModeBadge" class="timer-mode-badge focus">集中タイム（10分）</div>
+        <div id="timerClock" class="timer-clock">10:00</div>
+      </div>
+      <div class="timer-controls">
+        <button id="timerStartPauseBtn" class="btn btn-primary">スタート</button>
+        <button id="timerResetBtn" class="btn btn-ghost">リセット</button>
+        <button id="timerSwitchModeBtn" class="btn btn-secondary">休憩(2分)へ</button>
+      </div>
+      <div class="timer-sets">
+        今日の10分ブロック達成：<strong id="todayBlocksCount">0</strong> 回 🔥
+      </div>
+    </aside>
+
+    <!-- トースト通知（リワード獲得・レベルアップ表示） -->
+    <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- メインコンテンツ領域 -->
+    <main class="main-content">
+
+      <!-- 1. ホーム（今日のクエスト） -->
+      <section id="tab-home" class="tab-view active">
+        <!-- 先生のあいさつ & コンディションチェック -->
+        <div class="card tutor-banner">
+          <div class="tutor-avatar" aria-hidden="true">👩‍🏫</div>
+          <div class="tutor-banner-body">
+            <div class="tutor-name-row">
+              <strong>みらい先生（新潟・下越 高校受験AI家庭教師）</strong>
+              <button id="speakGreetingBtn" class="speak-mini-btn" title="音声で読み上げる">🔊 読み上げ</button>
+            </div>
+            <p id="dailyGreetingText" class="tutor-speech">
+              こんにちは！今日も10分だけ、ゲーム感覚でいっしょにクエストを進めよう。まずは今の体調を教えてね！
+            </p>
+            <div class="condition-picker" id="conditionPicker">
+              <span class="condition-label">今の頭のスッキリ度は？</span>
+              <div class="condition-btns">
+                <button class="cond-btn" data-cond="good">😊 元気・スッキリ</button>
+                <button class="cond-btn" data-cond="normal">🙂 ふつう</button>
+                <button class="cond-btn" data-cond="tired">😴 眠い・つかれた</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI最短点数アップ処方箋カード -->
+        <div class="card ai-rx-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">🤖 AI最短点数アップ処方箋（新潟県公立入試 基礎対策）</h2>
+              <p id="aiRxText" class="ai-rx-text">あなたの目標点と弱点データを分析中…</p>
+            </div>
+          </div>
+          <div class="ai-rx-actions">
+            <button id="openDiagnosticFromHomeBtn" class="btn btn-secondary">📊 実力判断テスト（得意・苦手診断）</button>
+            <button id="openFlashcardsBtn" class="btn btn-secondary">🃏 公式＆テクニック暗記カード</button>
+            <button id="startWeakDrillBtn" class="btn btn-primary">⚡ AI弱点特訓ドリル</button>
+          </div>
+        </div>
+
+        <!-- 今日の3クエスト（迷わせない設計） -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">🎯 今日の3クエスト（これだけでクリア！）</h2>
+              <p id="missionSubtitle" class="section-sub">頭がいっぱいにならないよう、1日3つにしぼっているよ。</p>
+            </div>
+          </div>
+          <div id="todayMissionsList" class="missions-list">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <!-- 5教科「じぶん目標」到達メーター -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">📊 5教科「じぶん目標」到達メーター</h2>
+              <p class="section-sub">じぶんで決めた目標点に向かって、基礎単元を1つクリアするごとにゲージが伸びるよ！</p>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <div class="avg-score-badge">
+                5教科平均 <strong id="avgScoreValue">--</strong>点 / 目標 <strong id="avgTargetValue">--</strong>点
+              </div>
+              <button id="editGoalsInlineBtn" class="btn btn-ghost btn-sm">✏️ 目標をかえる</button>
+            </div>
+          </div>
+          <div id="scoreMetersGrid" class="score-meters-grid">
+            <!-- JSで動的生成 -->
+          </div>
+          <div id="subjectMasteryChart" class="subject-chart-panel">
+            <!-- JSで教科別カラーグラフを動的生成 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 5教科レッスン -->
+      <section id="tab-subjects" class="tab-view">
+        <div class="card">
+          <h2 class="section-title">📚 5教科「図解＋公式・過程＋解き方テクニック」レッスン</h2>
+          <p class="section-sub">新潟県公立高校入試の基礎問題で確実に点をとるための厳選単元だよ。図解を見ながら10分でクリアしよう！</p>
+          <div id="subjectSelector" class="subject-pills">
+            <!-- JSで動的生成 -->
+          </div>
+          <div id="subjectGoalBanner" class="subject-goal-banner"></div>
+          <div id="unitsList" class="units-grid">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <!-- 10週間ロードマップ（5教科の下にスッキリ配置） -->
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">🗺️ 3月の新潟県公立入試まで「10週間クエストマップ」</h2>
+              <p class="section-sub">毎週少しずつクリアして、本番までに基礎を3周しよう！</p>
+            </div>
+            <button id="editExamDateInlineBtn" class="btn btn-ghost btn-sm">📅 入試日を変更</button>
+          </div>
+          <div id="roadmapTimeline" class="roadmap-timeline">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 2.5 教科書＆辞典（漢字・英単語辞典＋公式・定理＋歴史年表・地図） -->
+      <section id="tab-textbook" class="tab-view">
+        <div class="card">
+          <h2 class="section-title">📖 5教科 まるわかり教科書＆辞典（図解・イラストつき）</h2>
+          <p class="section-sub">漢字や英単語は赤シート＆テストで全部覚えられるよ！数学・理科の公式や、社会の歴史年表・日本地図もカラーでいつでも見直せる専用ページだよ。</p>
+          <div id="textbookRoot">
+            <!-- js/textbook.js で動的生成 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 2.6 実力判断テスト＆得意・苦手可視化 -->
+      <section id="tab-diagnostic" class="tab-view">
+        <div class="card">
+          <h2 class="section-title">📊 5教科 実力判断テスト ＆ バランス診断</h2>
+          <p class="section-sub">今の得意と苦手をレーダーチャートで可視化して、5教科の基礎を平均的に取れる専用特訓を自動作成するよ！</p>
+          <div id="diagnosticRoot">
+            <!-- js/diagnostic.js で動的生成 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. AI特訓＆自動ふくしゅう（SRS間隔反復） -->
+      <section id="tab-review" class="tab-view">
+        <div class="card">
+          <h2 class="section-title">🔁 AI特訓 ＆ 自動ふくしゅう（間隔反復）</h2>
+          <p class="section-sub">忘却曲線にあわせて「ちょうど忘れそうな問題」と「まちがえた弱点問題」だけをAIが自動で集めてくれるよ！</p>
+          <div class="review-stats-row">
+            <div class="stat-box">
+              <span class="stat-label">今日の復習まち</span>
+              <strong id="srsDueCount" class="stat-num highlight">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">定着した問題</span>
+              <strong id="srsMasteredCount" class="stat-num">0</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">苦手ピックアップ</span>
+              <strong id="srsWeakCount" class="stat-num">0</strong>
+            </div>
+          </div>
+          <div id="reviewActionArea" class="review-action-area">
+            <!-- JSで動的生成 -->
+          </div>
+          <div id="subjectQuickReviewArea" style="margin-top: 16px;">
+            <!-- JSで教科別の基礎復習ボタンを動的生成 -->
+          </div>
+        </div>
+
+        <!-- 公式＆テクニック暗記フラッシュカード案内 -->
+        <div class="card info-soft-card">
+          <div class="card-header-row">
+            <div>
+              <h3 class="mini-title">🃏 公式・過程・解き方テクニック「めくるだけ」暗記カード</h3>
+              <p class="section-sub">頭が疲れているときでも、カードをめくるだけで公式と解き方の手順が頭に入るよ！1枚めくるごとに+3 XP！</p>
+            </div>
+            <button id="openFlashcardsFromReviewBtn" class="btn btn-primary">🃏 カードをめくる</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. リワード（達成したこと・バッジ・ごほうび券） -->
+      <section id="tab-rewards" class="tab-view">
+        <!-- できたことタイムライン -->
+        <div class="card info-soft-card">
+          <h3 class="mini-title">✨ じぶんが「できたこと」記録（達成ログ）</h3>
+          <p class="section-sub" style="margin-bottom:12px;">「何にもできなかった…」と思ったときはここを見てね。これだけ積み上げているよ！</p>
+          <div id="achievementLogList" class="achievement-log-list">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">🏆 達成バッジ ＆ リワード</h2>
+              <p class="section-sub">がんばった証拠はぜんぶここに残るよ！できたことを振り返って自信をつけよう！</p>
+            </div>
+            <div class="hud-stat-chip coin-chip">🪙 手持ち <strong id="rewardCoinsCount">0</strong> コイン</div>
+          </div>
+          <div id="badgesGrid" class="badges-grid">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <!-- じぶんごほうびチケットショップ -->
+        <div class="card">
+          <h3 class="section-title">🎁 コインで交換！「じぶんごほうび券」</h3>
+          <p class="section-sub">勉強や生活習慣で貯めたコインを、じぶんへのごほうびと交換しよう！（おうちの人とルールを決めて使うと楽しいよ）</p>
+          <div id="rewardShopGrid" class="reward-shop-grid">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. 生活習慣 & 脳のコンディション -->
+      <section id="tab-habits" class="tab-view">
+        <div class="card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">🌿 記憶力を2倍にする「生活習慣」チェック</h2>
+              <p class="section-sub">ワーキングメモリーを守る習慣を1つチェックするごとに <strong>+10 XP &amp; +5 コイン</strong>！</p>
+            </div>
+            <div class="brain-power-box">
+              今日の脳パワー <strong id="brainPowerPercent">0%</strong>
+            </div>
+          </div>
+          <div class="progress-track big-track">
+            <div id="brainPowerBar" class="progress-fill green-fill" style="width: 0%"></div>
+          </div>
+          <div id="habitsChecklist" class="habits-list">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <!-- 勉強前30秒ルーティン -->
+        <div class="card">
+          <h3 class="section-title">🧘 勉強前の「脳スイッチON」30秒ルーティン</h3>
+          <p class="section-sub">机に座ってもぼーっとするときは、これを押してから始めよう！</p>
+          <div class="routine-box">
+            <div id="routineStepText" class="routine-step-text">
+              準備ができたらスタートを押してね（深呼吸＋肩回し＋スマホ別室チェック）
+            </div>
+            <button id="startRoutineBtn" class="btn btn-primary">▶ 30秒ルーティンを始める</button>
+          </div>
+        </div>
+
+        <!-- 保護者向けサポート＆データ管理 -->
+        <div class="card info-soft-card">
+          <h3 class="mini-title">👨‍👩‍👧 保護者の方へ：サポートのコツ＆データ管理</h3>
+          <ul class="parent-tips-list">
+            <li><strong>「何時間やったか」ではなく「達成ログ（リワード）」を褒める：</strong>ワーキングメモリーが少ない場合、長時間の勉強は疲労が残ります。10分ブロックや達成ログを見て具体的に褒めてあげてください。</li>
+            <li><strong>スマホは「意志の力」で我慢させない：</strong>勉強中の10分間だけリビングに置くルールを親子で一緒に決めると集中力が劇的に変わります。</li>
+            <li><strong>寝る前の5分復習＋8時間睡眠が最強：</strong>寝ている間に脳が記憶を整理します。夜更かし勉強より、23時までに寝る方が確実に点数につながります。</li>
+          </ul>
+          <div class="data-mgmt-row">
+            <button id="exportDataBtn" class="btn btn-ghost">💾 学習データを保存(JSON)</button>
+            <label class="btn btn-ghost file-btn">
+              📂 データを復元
+              <input type="file" id="importDataInput" accept=".json" hidden>
+            </label>
+            <button id="resetDataBtn" class="btn btn-danger-ghost">🗑️ 初期化</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. AI家庭教師に質問 -->
+      <section id="tab-tutor" class="tab-view">
+        <div class="card tutor-chat-card">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title">👩‍🏫 みらい先生に質問しよう</h2>
+              <p class="section-sub">新潟県公立入試のコツ、公式と過程、解き方テクニック、やる気の悩みまで何でも短くかみくだいて答えるよ！</p>
+            </div>
+            <button id="openApiSettingsBtn" class="btn btn-ghost">⚙️ AI設定</button>
+          </div>
+
+          <!-- ワンタップ質問チップ -->
+          <div class="quick-prompts" id="quickPrompts">
+            <button class="chip-btn" data-q="新潟県（下越地域）の公立高校入試で基礎点をとるコツは？">🏔️ 新潟県入試のコツ</button>
+            <button class="chip-btn" data-q="移項（いこう）の公式と過程をかんたんに教えて！">📐 移項の過程</button>
+            <button class="chip-btn" data-q="be動詞と一般動詞の見分けテクニックを教えて！">🔤 be動詞と一般動詞</button>
+            <button class="chip-btn" data-q="オームの法則の公式と解き方テクニックは？">🔬 オームの法則</button>
+            <button class="chip-btn" data-q="頭に入らなくてやる気が出ないよ…">💭 やる気が出ない</button>
+          </div>
+
+          <div id="chatMessages" class="chat-messages" aria-live="polite">
+            <!-- JSで初期メッセージを表示 -->
+          </div>
+
+          <form id="chatForm" class="chat-input-row">
+            <input type="text" id="chatInput" class="chat-input" placeholder="例：連立方程式の過程は？ / 新潟入試の理科は？" autocomplete="off">
+            <button type="submit" class="btn btn-primary">送信</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- 集中学習モーダル（図解＋公式と過程＋テクニック＋1ステップ講義＋1問クイズ） -->
+  <div id="studyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle">
+    <div class="modal-sheet study-sheet">
+      <div class="study-top-bar">
+        <button id="exitStudyBtn" class="btn btn-ghost btn-sm">← もどる</button>
+        <div class="study-progress-wrap">
+          <div id="studyModalTitle" class="study-unit-title">単元タイトル</div>
+          <div class="progress-track">
+            <div id="studyProgressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <span id="studyComboBadge" class="combo-badge hidden">🔥 2コンボ!</span>
+        <button id="studySpeakBtn" class="speak-mini-btn" title="この画面を読み上げる">🔊 読み上げ</button>
+      </div>
+
+      <div id="studyWmTipBar" class="wm-tip-banner hidden"></div>
+
+      <div id="studyBody" class="study-body">
+        <!-- JSで動的レンダリング -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 公式＆テクニック暗記フラッシュカードモーダル -->
+  <div id="flashcardModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="study-top-bar">
+        <button id="closeFlashcardBtn" class="btn btn-ghost btn-sm">← とじる</button>
+        <div class="study-unit-title" style="flex:1; text-align:center;">🃏 公式・過程・テクニック 暗記カード</div>
+        <span id="flashcardCounter" class="tag">1 / 27</span>
+      </div>
+      <div id="flashcardStage" class="flashcard-stage">
+        <!-- JSで動的生成 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- じぶん目標設定モーダル -->
+  <div id="goalModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <h3 class="section-title">🎯 じぶんで決める！5教科の目標スコア</h3>
+      <p class="section-sub">今の点数と、3月の入試でめざしたい点数を自由に決めよう！（いつでも変更できるよ）</p>
+      <div id="goalInputsList" class="goal-inputs-list">
+        <!-- JSで5教科分を動的生成 -->
+      </div>
+      <div class="modal-actions">
+        <button id="cancelGoalBtn" class="btn btn-ghost">キャンセル</button>
+        <button id="saveGoalBtn" class="btn btn-primary">この目標でスタート！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 受験日設定モーダル -->
+  <div id="examDateModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet small-sheet">
+      <h3 class="section-title">📅 新潟県公立高校入試の日を設定しよう</h3>
+      <p class="section-sub">本番までの残り日数に合わせて、クエストを逆算するよ。</p>
+      <div class="form-group">
+        <label for="examDateInput">入試日（例：新潟県公立高校一般選抜）</label>
+        <input type="date" id="examDateInput" class="text-input">
+      </div>
+      <div class="modal-actions">
+        <button id="cancelExamDateBtn" class="btn btn-ghost">キャンセル</button>
+        <button id="saveExamDateBtn" class="btn btn-primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI API設定モーダル（任意） -->
+  <div id="apiSettingsModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet small-sheet">
+      <h3 class="section-title">⚙️ AI家庭教師の拡張設定（任意）</h3>
+      <p class="section-sub">
+        APIキーなしでも「みらい先生」はすぐ使えます。さらに自由な質問に何でも答えてほしい場合は、Gemini APIキーを設定できます（ブラウザ内にのみ保存されます）。
+      </p>
+      <div class="form-group">
+        <label for="geminiApiKeyInput">Gemini API キー（空欄なら内蔵AIモード）</label>
+        <input type="password" id="geminiApiKeyInput" class="text-input" placeholder="AIza...">
+      </div>
+      <div class="modal-actions">
+        <button id="cancelApiBtn" class="btn btn-ghost">閉じる</button>
+        <button id="saveApiBtn" class="btn btn-primary">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- カリキュラムデータ（5教科） -->
+  <script src="data/math.js"></script>
+  <script src="data/english.js"></script>
+  <script src="data/japanese.js"></script>
+  <script src="data/science.js"></script>
+  <script src="data/social.js"></script>
+
+  <!-- アプリケーションロジック -->
+  <script src="js/srs.js"></script>
+  <script src="js/habits.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/textbook.js"></script>
+  <script src="js/diagnostic.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/tutor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
